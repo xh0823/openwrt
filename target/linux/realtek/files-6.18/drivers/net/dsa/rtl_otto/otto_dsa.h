@@ -90,7 +90,7 @@ struct otto_dsa_qdisc_stats {
 	u64 drops;
 };
 
-struct rtldsa_tbf {
+struct otto_dsa_tbf {
 	u32 handle;
 	u64 rate_bytes_ps;
 	u32 burst;
@@ -99,7 +99,7 @@ struct rtldsa_tbf {
 	struct otto_dsa_qdisc_stats stats;
 };
 
-struct rtldsa_red {
+struct otto_dsa_red {
 	u32 handle;
 	struct tc_red_qopt_offload_params params;
 	bool child;
@@ -107,15 +107,15 @@ struct rtldsa_red {
 	struct otto_dsa_qdisc_stats stats;
 };
 
-struct rtldsa_ets {
+struct otto_dsa_ets {
 	u32 handle;
 	u16 children;
 	bool offloadable;
 	bool offloaded;
 	u8 weights[MAX_PRIOS];
 	struct otto_dsa_qdisc_stats stats;
-	struct rtldsa_tbf queue_tbf[MAX_PRIOS];
-	struct rtldsa_red queue_red[MAX_PRIOS];
+	struct otto_dsa_tbf queue_tbf[MAX_PRIOS];
+	struct otto_dsa_red queue_red[MAX_PRIOS];
 };
 
 struct otto_dsa_red_cfg {
@@ -130,7 +130,7 @@ struct otto_dsa_queue {
 	u8 ets_weight;
 };
 
-struct rtldsa_port {
+struct otto_dsa_port {
 	bool enable:1;
 	bool phy:1;
 	bool isolated:1;
@@ -144,15 +144,15 @@ struct rtldsa_port {
 	bool ets_offloadable;
 	bool ets_offloaded;
 	struct otto_dsa_qdisc_stats ets_stats;
-	struct rtldsa_tbf tbf;
-	struct rtldsa_tbf tbf_prev;
-	struct rtldsa_tbf queue_tbf[MAX_PRIOS];
-	struct rtldsa_tbf queue_tbf_prev[MAX_PRIOS];
-	struct rtldsa_red red;
-	struct rtldsa_red red_prev;
-	struct rtldsa_red queue_red[MAX_PRIOS];
-	struct rtldsa_red queue_red_prev[MAX_PRIOS];
-	struct rtldsa_ets ets_prev;
+	struct otto_dsa_tbf tbf;
+	struct otto_dsa_tbf tbf_prev;
+	struct otto_dsa_tbf queue_tbf[MAX_PRIOS];
+	struct otto_dsa_tbf queue_tbf_prev[MAX_PRIOS];
+	struct otto_dsa_red red;
+	struct otto_dsa_red red_prev;
+	struct otto_dsa_red queue_red[MAX_PRIOS];
+	struct otto_dsa_red queue_red_prev[MAX_PRIOS];
+	struct otto_dsa_ets ets_prev;
 	struct otto_dsa_red_cfg red_cfg[MAX_PRIOS];
 	struct otto_dsa_queue queues[MAX_PRIOS];
 	unsigned long cached_flags;
@@ -373,7 +373,7 @@ struct pie_rule {
 	bool bypass_ibc_sc;	/* Bypass Ingress Bandwidth Control and Storm Control */
 };
 
-struct rtldsa_config {
+struct otto_dsa_cfg {
 	const struct dsa_switch_ops *switch_ops;
 	const struct phylink_mac_ops *phylink_mac_ops;
 	int stat_port_rst;
@@ -575,7 +575,7 @@ struct otto_dsa_priv {
 	struct dsa_switch *ds;
 	struct device *dev;
 	u16 family_id;
-	struct rtldsa_port ports[57];
+	struct otto_dsa_port ports[57];
 	struct regmap *map;
 	struct mutex reg_mutex;		/* Mutex for individual register manipulations */
 	struct mutex pie_mutex;		/* Mutex for Packet Inspection Engine */
@@ -584,7 +584,7 @@ struct otto_dsa_priv {
 	bool link_state_irq_requested;
 	int mirror_group_ports[4];
 	int mirror_group_flower[4];	/* flower rules mirroring through each group */
-	const struct rtldsa_config *r;
+	const struct otto_dsa_cfg *r;
 	struct otto_l3_ctrl *l3_ctrl;
 	u64 irq_mask;
 	struct dentry *dbgfs_dir;
@@ -678,10 +678,10 @@ void rtl9300_dump_debug(struct otto_dsa_priv *priv);
 extern const struct dsa_switch_ops rtldsa_83xx_switch_ops;
 extern const struct dsa_switch_ops rtldsa_93xx_switch_ops;
 
-extern const struct rtldsa_config rtldsa_838x_cfg;
-extern const struct rtldsa_config rtldsa_839x_cfg;
-extern const struct rtldsa_config rtldsa_930x_cfg;
-extern const struct rtldsa_config rtldsa_931x_cfg;
+extern const struct otto_dsa_cfg otto_dsa_838x_cfg;
+extern const struct otto_dsa_cfg otto_dsa_839x_cfg;
+extern const struct otto_dsa_cfg otto_dsa_930x_cfg;
+extern const struct otto_dsa_cfg otto_dsa_931x_cfg;
 
 /* TODO actually from arch/mips/rtl838x/prom.c */
 extern struct rtl83xx_soc_info soc_info;
