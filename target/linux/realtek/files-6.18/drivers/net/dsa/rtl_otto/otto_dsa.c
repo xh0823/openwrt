@@ -374,6 +374,9 @@ static int otto_dsa_port_bridge_join(struct dsa_switch *ds, int port, struct dsa
 		priv->ports[port].qinq = true;
 	}
 
+	if (!br_vlan_enabled(bridge.dev))
+		otto_fdb_vlan_macs_drop(priv, 0);
+
 	priv->ports[port].bridged = true;
 	otto_fdb_port_nexthops_unpin(priv, port);
 	otto_vlan_port_untagged_set(priv, port);
@@ -421,6 +424,7 @@ static void otto_dsa_port_bridge_leave(struct dsa_switch *ds, int port, struct d
 	otto_stp_port_non_cist_states_set(priv, port, BR_STATE_FORWARDING);
 
 	mutex_unlock(&priv->reg_mutex);
+	otto_fdb_vlan_macs_changed(priv);
 }
 
 static int otto_dsa_port_vlan_protocol(struct dsa_switch *ds, int port, u16 proto,
@@ -1039,9 +1043,13 @@ static int otto_dsa_sw_probe(struct platform_device *pdev)
 	for (int i = 0; i < 4; i++)
 		priv->mirror_group_ports[i] = -1;
 
-	err = otto_l3_probe(dev, priv);
+	err = otto_fdb_vlan_macs_start(priv);
 	if (err)
 		goto err_register_l3;
+
+	err = otto_l3_probe(dev, priv);
+	if (err)
+		goto err_vlan_macs;
 
 	/* TODO: put this into l2_setup() */
 	if (priv->r->spcl_trap_eapol_ctrl) {
@@ -1067,6 +1075,8 @@ static int otto_dsa_sw_probe(struct platform_device *pdev)
 
 	return 0;
 
+err_vlan_macs:
+	otto_fdb_vlan_macs_stop(priv);
 err_register_l3:
 	otto_dsa_switch_irq_disable(priv);
 	if (priv->link_state_irq_requested)
@@ -1097,6 +1107,7 @@ static void otto_dsa_sw_remove(struct platform_device *pdev)
 	 * work items to avoid them still accessing the DSA structures
 	 * when they are getting shut down.
 	 */
+	otto_fdb_vlan_macs_stop(priv);
 	otto_l3_remove(priv);
 	cancel_delayed_work_sync(&priv->counters_work);
 
