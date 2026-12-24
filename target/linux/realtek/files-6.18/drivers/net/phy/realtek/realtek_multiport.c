@@ -73,6 +73,10 @@
 
 #define RTL8214FC_MEDIA_COPPER		BIT(11)
 
+#define RTL8214FC_FIBRE_TX_PAGE		0x260
+#define RTL8214FC_FIBRE_TX_CTRL		0x14
+#define RTL8214FC_FIBRE_TX_DIS_INV	GENMASK(13, 10)
+
 #define RTL8214FC_FIBRE_RX_PAGE		0x0c
 #define RTL8214FC_FIBRE_RX_CTRL		0x16
 #define RTL8214FC_FIBRE_RX_RESET	BIT(15)
@@ -883,6 +887,29 @@ out:
 	return ret;
 }
 
+/* The fibre side of a port runs 1000BASE-X only; a module may support faster modes too */
+static int rtl8214qf_sfp_insert(void *upstream, const struct sfp_eeprom_id *id)
+{
+	struct phy_device *phydev = upstream;
+	const struct sfp_module_caps *caps = sfp_get_module_caps(phydev->sfp_bus);
+
+	if (!linkmode_test_bit(ETHTOOL_LINK_MODE_1000baseX_Full_BIT, caps->link_modes)) {
+		phydev_err(phydev, "SFP module without 1000BASE-X is not supported\n");
+		return -EINVAL;
+	}
+
+	/* phylink sets the module rate only for cages it drives; 1000BASE-X signals at 1.25 GBd */
+	sfp_upstream_set_signal_rate(phydev->sfp_bus, 1250);
+
+	return 0;
+}
+
+static const struct sfp_upstream_ops rtl8214qf_sfp_ops = {
+	.attach = phy_sfp_attach,
+	.detach = phy_sfp_detach,
+	.module_insert = rtl8214qf_sfp_insert,
+};
+
 static int rtl8214qf_probe(struct phy_device *phydev)
 {
 	int ret;
@@ -893,7 +920,7 @@ static int rtl8214qf_probe(struct phy_device *phydev)
 
 	phydev->port = PORT_FIBRE;
 
-	return 0;
+	return phy_sfp_probe(phydev, &rtl8214qf_sfp_ops);
 }
 
 /*
@@ -1410,6 +1437,10 @@ static int rtl8214fc_phy_probe(struct phy_device *phydev)
 		phy_write(phydev, RTL821x_EXT_PAGE_SELECT, RTL821X_MEDIA_PAGE_INTERNAL);
 		for (int port = 0; port < 4; port++)
 			phy_modify_paged(phydev, 0x266, regs[port], 0, GENMASK(11, 10));
+
+		/* Deassert TX_DISABLE while the fibre side is powered. */
+		phy_modify_paged(phydev, RTL8214FC_FIBRE_TX_PAGE, RTL8214FC_FIBRE_TX_CTRL,
+				 RTL8214FC_FIBRE_TX_DIS_INV, 0);
 	}
 
 	/* Step 2 - port setup */
